@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Classical CD Library</title>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#f5f5f7;color:#111;padding-bottom:76px}
+header{position:sticky;top:0;background:rgba(245,245,247,.95);backdrop-filter:blur(12px);padding:14px 16px;border-bottom:1px solid #ddd;z-index:5}
+h1{font-size:20px;margin:0}.sub{font-size:12px;color:#666;margin-top:3px}
+main{max-width:900px;margin:auto;padding:14px}.card{background:#fff;border:1px solid #ddd;border-radius:16px;padding:14px;margin-bottom:12px}
+.section{display:none}.section.active{display:block}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button,input,textarea,select{font:inherit}button{border:1px solid #ddd;background:#fff;border-radius:12px;padding:12px;cursor:pointer}button.primary{background:#111;color:#fff}
+input,textarea,select{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:11px;padding:10px}label{display:block;font-size:12px;color:#666;margin:9px 0 4px}
+#scanner{display:none;background:#000;border-radius:14px;overflow:hidden;position:relative;margin-top:10px;aspect-ratio:4/3}video{width:100%;height:100%;object-fit:cover}.line{position:absolute;left:10%;right:10%;top:50%;height:2px;background:#fff}
+.status{font-size:12px;color:#666;margin-top:8px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.toolbar>*{flex:1}
+.item{padding:12px 0;border-bottom:1px solid #eee}.item:last-child{border-bottom:0}.title{font-weight:700}.small{font-size:11px;color:#666;margin-top:3px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid #ddd;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}nav button{border:0;background:transparent}.activeNav{background:#eee}
+dialog{border:0;border-radius:16px;max-width:720px;width:calc(100% - 24px);padding:0}dialog::backdrop{background:rgba(0,0,0,.45)}.dlg{padding:14px}.results{max-height:60vh;overflow:auto}
+@media(max-width:650px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>My Classical CD Library</h1><div class="sub">iPhone용 · 바코드 스캔 · 자동조회 · 클래식 컬렉션</div></header>
+<main>
+<section id="scan" class="section active">
+<div class="card"><h3>1. 바코드 스캔</h3>
+<div class="grid2"><button class="primary" id="cameraBtn">📷 카메라로 스캔</button><button id="manualBtn">⌨️ 숫자 입력</button></div>
+<div id="scanner"><video id="video" playsinline muted></video><div class="line"></div></div>
+<div class="status" id="scanStatus">Safari에서 카메라 권한을 허용해 주세요.</div>
+<label>바코드</label><input id="barcode" inputmode="numeric" placeholder="EAN / UPC">
+<div class="toolbar"><button id="lookupBtn">음반 찾기</button><button id="stopBtn">스캔 중지</button></div>
+</div></section>
+
+<section id="edit" class="section">
+<div class="card"><h3>2. 음반 정보</h3>
+<input type="hidden" id="editId">
+<label>음반명</label><input id="albumTitle">
+<div class="grid2"><div><label>작곡가</label><input id="composer"></div><div><label>지휘자</label><input id="conductor"></div></div>
+<div class="grid2"><div><label>독주자 / 주요 연주자</label><input id="soloist"></div><div><label>오케스트라 / 앙상블</label><input id="ensemble"></div></div>
+<label>수록 작품 / 트랙</label><textarea id="works" rows="6"></textarea>
+<div class="grid2"><div><label>녹음시기</label><input id="recordingDate"></div><div><label>녹음장소</label><input id="recordingPlace"></div></div>
+<div class="grid2"><div><label>발매일</label><input id="releaseDate"></div><div><label>레이블</label><input id="label"></div></div>
+<div class="grid2"><div><label>카탈로그 번호</label><input id="catalogNo"></div><div><label>발매국</label><input id="country"></div></div>
+<div class="grid2"><div><label>바코드</label><input id="barcodeEdit"></div><div><label>음질 평가</label><select id="soundRating"><option value="">미평가</option><option>★★★★★</option><option>★★★★☆</option><option>★★★☆☆</option><option>★★☆☆☆</option><option>★☆☆☆☆</option></select></div></div>
+<label>메모 / 프레싱 / 보관 위치</label><textarea id="notes" rows="4"></textarea>
+<div class="toolbar"><button class="primary" id="saveBtn">저장</button><button id="newBtn">새 음반</button><button id="deleteBtn">삭제</button></div>
+</div></section>
+
+<section id="library" class="section">
+<div class="card"><h3>3. 내 컬렉션</h3>
+<input id="search" placeholder="작곡가·지휘자·연주자·곡·레이블·바코드 검색">
+<div class="toolbar"><button id="csvBtn">CSV 내보내기</button><button id="jsonBtn">JSON 백업</button><label style="flex:1;border:1px solid #ddd;border-radius:12px;padding:12px;text-align:center">JSON 복원<input id="importJson" type="file" accept=".json" hidden></label></div>
+<div class="status" id="count"></div><div id="list"></div>
+</div></section>
+</main>
+
+<nav><button data-go="scan" class="activeNav">스캔</button><button data-go="edit">정보</button><button data-go="library">컬렉션</button></nav>
+
+<dialog id="dlg"><div class="dlg"><h3>발매본 선택</h3><div class="small">국가·발매일·레이블을 보고 소장 CD와 가장 가까운 항목을 선택하세요.</div><div class="results" id="results"></div><button onclick="dlg.close()">닫기</button></div></dialog>
+
+<script type="module">
+import { BrowserMultiFormatReader } from 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm';
+const $=x=>document.getElementById(x), fields=['albumTitle','composer','conductor','soloist','ensemble','works','recordingDate','recordingPlace','releaseDate','label','catalogNo','country','barcodeEdit','soundRating','notes'];
+let db=JSON.parse(localStorage.getItem('cdlibv2')||'[]'), controls=null, reader=new BrowserMultiFormatReader();
+
+function go(id){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('activeNav',x.dataset.go===id));scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function saveDB(){localStorage.setItem('cdlibv2',JSON.stringify(db));render()}
+function clearForm(){ $('editId').value=''; fields.forEach(f=>$(f).value='') }
+function save(){const o={};fields.forEach(f=>o[f]=$(f).value.trim());o.id=$('editId').value||crypto.randomUUID();o.addedAt=new Date().toISOString();const i=db.findIndex(x=>x.id===o.id);if(i>=0){o.addedAt=db[i].addedAt;db[i]=o}else db.unshift(o);saveDB();go('library')}
+function edit(id){const o=db.find(x=>x.id===id);if(!o)return;$('editId').value=o.id;fields.forEach(f=>$(f).value=o[f]||'');go('edit')}
+function del(){const id=$('editId').value;if(id&&confirm('삭제할까요?')){db=db.filter(x=>x.id!==id);saveDB();clearForm();go('library')}}
+function render(){const q=$('search').value.toLowerCase();const rows=db.filter(o=>Object.values(o).join(' ').toLowerCase().includes(q));$('count').textContent=`전체 ${db.length}장 · 검색 ${rows.length}장`;$('list').innerHTML=rows.map(o=>`<div class="item" data-id="${o.id}"><div class="title">${o.albumTitle||'(제목 없음)'}</div><div class="small">${[o.composer,o.conductor,o.soloist,o.ensemble,o.label,o.releaseDate].filter(Boolean).join(' · ')}</div></div>`).join('')||'<div class="status">등록된 음반이 없습니다.</div>';document.querySelectorAll('.item').forEach(x=>x.onclick=()=>edit(x.dataset.id))}
+async function startScan(){try{$('scanner').style.display='block';$('scanStatus').textContent='카메라 준비 중…';controls=await reader.decodeFromConstraints({video:{facingMode:{ideal:'environment'}}},$('video'),(r)=>{if(r){$('barcode').value=r.getText();stopScan();lookup(r.getText())}});$('scanStatus').textContent='바코드를 화면 중앙에 맞추세요.'}catch(e){$('scanStatus').textContent='카메라를 열 수 없습니다: '+e.message}}
+function stopScan(){if(controls){controls.stop();controls=null}$('scanner').style.display='none'}
+async function lookup(code=$('barcode').value){code=String(code).replace(/\D/g,'');if(!code)return alert('바코드를 입력하세요.');$('scanStatus').textContent='MusicBrainz 검색 중…';const r=await fetch(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent('barcode:'+code)}&fmt=json&limit=20`);const d=await r.json();const rels=d.releases||[];if(!rels.length){clearForm();$('barcodeEdit').value=code;go('edit');return}$('results').innerHTML=rels.map((x,i)=>`<div class="item" data-i="${i}"><div class="title">${x.title}</div><div class="small">${x.date||''} · ${x.country||''} · ${(x['label-info']||[]).map(y=>y.label?.name).filter(Boolean).join(', ')}</div></div>`).join('');document.querySelectorAll('#results .item').forEach(x=>x.onclick=()=>loadRelease(rels[+x.dataset.i].id,code));dlg.showModal()}
+async function loadRelease(id,code){const r=await fetch(`https://musicbrainz.org/ws/2/release/${id}?inc=artists+labels+recordings+artist-credits&fmt=json`);const x=await r.json();clearForm();$('albumTitle').value=x.title||'';$('releaseDate').value=x.date||'';$('country').value=x.country||'';$('barcodeEdit').value=x.barcode||code;const li=x['label-info']||[];$('label').value=[...new Set(li.map(v=>v.label?.name).filter(Boolean))].join('; ');$('catalogNo').value=[...new Set(li.map(v=>v['catalog-number']).filter(Boolean))].join('; ');$('soloist').value=(x['artist-credit']||[]).map(a=>a.name||a.artist?.name).filter(Boolean).join('; ');$('works').value=(x.media||[]).flatMap(m=>m.tracks||[]).map(t=>t.title||t.recording?.title).filter(Boolean).join('\n');dlg.close();go('edit')}
+function dl(n,t,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type}));a.download=n;a.click()}
+$('cameraBtn').onclick=startScan;$('stopBtn').onclick=stopScan;$('manualBtn').onclick=()=>$('barcode').focus();$('lookupBtn').onclick=()=>lookup();$('saveBtn').onclick=save;$('newBtn').onclick=()=>{clearForm();go('scan')};$('deleteBtn').onclick=del;$('search').oninput=render;
+$('jsonBtn').onclick=()=>dl('cd_library_v2.json',JSON.stringify({version:2,items:db},null,2),'application/json');
+$('csvBtn').onclick=()=>{const c=fields;const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';dl('cd_library_v2.csv','\ufeff'+[c.join(','),...db.map(o=>c.map(k=>q(o[k])).join(','))].join('\r\n'),'text/csv;charset=utf-8')};
+$('importJson').onchange=async e=>{const j=JSON.parse(await e.target.files[0].text()),items=Array.isArray(j)?j:j.items;if(Array.isArray(items)&&confirm(`${items.length}개 항목으로 교체할까요?`)){db=items;saveDB()}};
+render(); if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
